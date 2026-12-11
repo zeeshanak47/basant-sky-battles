@@ -250,6 +250,22 @@ body.story #lesson{display:none!important}
 #demoFlash.go{animation:dflash 1.1s ease-out}
 @keyframes dflash{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 .aiOpt{display:flex;align-items:center;gap:6px;font-size:13px;margin:6px 0 8px;cursor:pointer}
+.card.sel{border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+.aiOpt select{font-size:12px;padding:2px 4px}
+.warnTxt{color:#ff9a9a;font-size:11px}
+#practiceCard{position:absolute;z-index:15;left:18px;top:210px;width:300px;background:linear-gradient(180deg,rgba(20,30,60,.9),rgba(10,16,34,.9));border:1px solid #ffd23f;border-radius:12px;padding:10px 12px;color:#eef;font-size:13.5px;pointer-events:none}
+#practiceCard .pStep{font-size:11px;color:#9fb0d8;text-transform:uppercase;letter-spacing:1px}
+#practiceCard .pTitle{font-size:19px;font-weight:800;color:#ffd23f;margin:2px 0 4px}
+#practiceCard .pText{line-height:1.45}
+#practiceCard .pWarn{color:#ff9a9a;margin:6px 0 0}
+#practiceCard .pBars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:12px}
+#practiceCard .dmBar{height:7px;background:rgba(255,255,255,.12);border-radius:4px;margin-top:3px;overflow:hidden}
+#practiceCard .dmBar i{display:block;height:100%;background:linear-gradient(90deg,#5ee38a,#ffd23f,#ff3b5c)}
+#practiceCard .pKeys{display:flex;gap:4px;margin-top:8px}
+#practiceCard .pKeys span{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:11px}
+#practiceCard .pKeys span.ok{background:#2bb673}#practiceCard .pKeys span.cur{background:#ffd23f;color:#222;font-weight:700}
+#practiceCard .pHint{margin-top:6px;font-size:11px}
+body.practice #lesson{display:none!important}
 
 </style>
 </head>
@@ -349,6 +365,7 @@ body.story #lesson{display:none!important}
     <div id="objective"><div class="oh" id="objHead">Objective</div><div class="ot" id="objTitle"></div><div class="od" id="objText"></div><div class="ok" id="objKeys"></div></div>
     <div id="objMarker"><div class="arr">▼</div><span id="objDist"></span></div>
     <div id="subtitle"><b id="subWho"></b><span id="subR"></span><em id="subEn"></em></div>
+    <div id="practiceCard" style="display:none"></div>
     <div id="fpsMeter" class="fpsMeter" style="display:none"></div>
     <div id="netHud" class="netHud" style="display:none"></div>
     <div id="chatLog" class="chatLog" style="display:none"></div>
@@ -363,6 +380,7 @@ body.story #lesson{display:none!important}
       <h1>Paused</h1>
       <div class="menuBtns">
         <button class="btn big gold" data-act="resume">▶ Resume</button>
+        <button class="btn danger" id="btnEndPractice" data-act="endPractice" style="display:none">⏹ End practice</button>
         <button class="btn gold" data-act="multi">👥 Play with friends</button>
         <button class="btn" data-act="tutorials">📚 Tutorials</button>
         <button class="btn" data-act="matches">⚔️ Matches & Challenges</button>
@@ -492,12 +510,12 @@ function resetSave() { SAVE = defaultSave(); writeSave(); }
 
 const DEFAULT_BINDINGS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space',
-  interact: 'KeyE', camera: 'KeyF', launch: 'KeyR', freelook: 'KeyQ', matches: 'KeyM', inventory: 'KeyI', map: 'KeyN', help: 'KeyH', tie: 'KeyT', drop: 'KeyG', jhabba: 'KeyJ', postpone: 'KeyY', dive: 'KeyC', talk: 'KeyV', chat: 'Enter'
+  interact: 'KeyE', camera: 'KeyF', launch: 'KeyR', freelook: 'KeyQ', matches: 'KeyM', inventory: 'KeyI', map: 'KeyN', help: 'KeyH', tie: 'KeyT', drop: 'KeyG', jhabba: 'KeyJ', postpone: 'KeyY', dive: 'KeyC', talk: 'KeyV', chat: 'Enter', smoke: 'KeyX'
 };
 const BINDING_LABELS = {
   forward: 'Move forward', back: 'Move backward', left: 'Move left', right: 'Move right', run: 'Run', jump: 'Jump',
   interact: 'Interact / collect kite', camera: 'Switch 1st / 3rd person', launch: 'Launch / reel in kite',
-  freelook: 'Free look (hold)', matches: 'Matches & challenges', inventory: 'Inventory & customize', map: 'Toggle minimap size', help: 'Show / hide controls card', tie: 'Tie a new kite (station or bag)', drop: 'Put down / pick up charkhi here', jhabba: 'Swing jhabba (bamboo pole)', postpone: 'Reply "Abhi aaya!" / not now', dive: 'Ghotta — dive the kite', talk: 'Voice chat: push-to-talk (hold)', chat: 'Chat with friends (online)'
+  freelook: 'Free look (hold)', matches: 'Matches & challenges', inventory: 'Inventory & customize', map: 'Toggle minimap size', help: 'Show / hide controls card', tie: 'Tie a new kite (station or bag)', drop: 'Put down / pick up charkhi here', jhabba: 'Swing jhabba (bamboo pole)', postpone: 'Reply "Abhi aaya!" / not now', dive: 'Ghotta — dive the kite', talk: 'Voice chat: push-to-talk (hold)', chat: 'Chat with friends (online)', smoke: 'Light / throw away a cigarette'
 };
 function defaultSettings() {
   return { quality: 'medium', sens: 1.0, invertY: false, fov: 72, master: 0.8, sfx: 0.9, amb: 0.55, music: 0.75, musicRadius: 35, musicOn: true, builtinBeats: true, loadShedding: true, policeRaids: true, familyEvents: true, friendCalls: true, voiceChat: 'ptt', netAI: true, autoRes: true, showFps: false, voiceDuck: true, voiceChatVol: 1, proxVoice: true, netServer: '', netShirt: 0xeae3d2, voices: true, voiceVol: 1, voiceMale: '', voiceFemale: '', lessons: true, mute: false, tags: true, timeSpeed: 1, bindings: Object.assign({}, DEFAULT_BINDINGS) };
@@ -680,7 +698,7 @@ const SFX = (() => {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // wind loop
-    windSrc = loopNoise(); windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
+    windSrc = loopNoise(); windFilter = ctx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 260; windFilter.Q.value = 0.4;
     windGain = ctx.createGain(); windGain.gain.value = 0;
     windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(ambBus);
     // string zip loop
@@ -688,9 +706,8 @@ const SFX = (() => {
     stringGain = ctx.createGain(); stringGain.gain.value = 0;
     stringSrc.connect(stringFilter); stringFilter.connect(stringGain); stringGain.connect(sfxBus);
     // distant neighbourhood chatter
-    const ch = loopNoise(); const chf = ctx.createBiquadFilter(); chf.type = 'bandpass'; chf.frequency.value = 900; chf.Q.value = 1.4;
-    chatterGain = ctx.createGain(); chatterGain.gain.value = 0.02;
-    ch.connect(chf); chf.connect(chatterGain); chatterGain.connect(ambBus);
+    // (the old constant 'chatter' noise bed sounded like rushing water — removed)
+    chatterGain = ctx.createGain(); chatterGain.gain.value = 0;
     applyVolumes();
   }
   function loopNoise() { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; }
@@ -782,9 +799,9 @@ const SFX = (() => {
     update(dt, windSpeed, height, stringAct, playing) {
       if (!ctx) return;
       const t = ctx.currentTime;
-      const wv = playing ? clamp(0.03 + windSpeed * 0.012 + height * 0.002, 0, 0.22) : 0.04;
+      const wv = playing ? clamp(windSpeed * 0.0035 + height * 0.0006, 0, 0.05) : 0; // soft breeze only, never a hiss
       windGain.gain.setTargetAtTime(wv, t, 0.3);
-      windFilter.frequency.setTargetAtTime(300 + windSpeed * 60, t, 0.5);
+      windFilter.frequency.setTargetAtTime(180 + windSpeed * 25, t, 0.5);
       stringGain.gain.setTargetAtTime(playing ? clamp(stringAct, 0, 1) * 0.06 : 0, t, 0.05);
       stringFilter.frequency.setTargetAtTime(2500 + stringAct * 3000, t, 0.1);
       chatterGain.gain.setTargetAtTime(playing ? (festival ? 0.06 : 0.025) * (0.6 + 0.4 * Math.sin(t * 0.7)) : 0.01, t, 0.5);
@@ -3783,9 +3800,11 @@ class FreeKite {
     if (this.state === 'falling') {
       const W = Wind;
       const flutter = Math.sin(this.t * 2.2 + this.ph);
-      this.vel.x += (W.dir.x * W.speed * 0.3 + Math.cos(this.t * 1.3 + this.ph) * 1.1 - this.vel.x) * dt * 0.8;
-      this.vel.z += (W.dir.z * W.speed * 0.3 + Math.sin(this.t * 1.1 + this.ph) * 1.1 - this.vel.z) * dt * 0.8;
-      this.vel.y += (-1.75 - flutter * 0.6 - this.vel.y) * dt * 1.5;
+      // online rooms: cut kites float longer and swerve more — catching them is harder
+      const hard = Net.role ? 1 : 0, sw = 1.1 + hard * 1.4, dr = 0.3 + hard * 0.14;
+      this.vel.x += (W.dir.x * W.speed * dr + Math.cos(this.t * (1.3 + hard * 0.9) + this.ph) * sw - this.vel.x) * dt * 0.8;
+      this.vel.z += (W.dir.z * W.speed * dr + Math.sin(this.t * (1.1 + hard * 0.8) + this.ph) * sw - this.vel.z) * dt * 0.8;
+      this.vel.y += ((hard ? -1.2 : -1.75) - flutter * 0.6 - this.vel.y) * dt * 1.5;
       this.pos.addScaledVector(this.vel, dt);
       // keep within playable streets/roofs
       const m = 1.0; this.pos.x = clamp(this.pos.x, m, World.W - m); this.pos.z = clamp(this.pos.z, m, World.D - m);
@@ -4077,7 +4096,7 @@ class Flyer extends Agent {
     const duel = Game.match && Game.match.type === 'duel' ? Game.match : null;
     if (duel && duel.rival === this) { if (Game.playerKite.state === 'flying') { this.target = Game.playerKite; this.targetT = 30; } return; }
     for (const o of Sky.kites) {
-      if (o === k || o.state !== 'flying' || o.pecha || o.remote || o.demo) continue;
+      if (o === k || o.state !== 'flying' || o.pecha || o.remote || o.demo || o.practice) continue;
       if (duel && (o === Game.playerKite || o.owner === duel.rival)) continue;
       if (Game.festivalProtect && o === Game.playerKite) continue;
       const d = o.pos.distanceTo(k.pos); if (d > 45) continue;
@@ -4861,7 +4880,7 @@ const Life = {
     // traffic
     const audible = this.vehicles.map(v => [v, v.pos.distanceTo(cp)]).sort((a, b) => a[1] - b[1]);
     audible.forEach(([v, d], i) => {
-      const want = i < 3 && d < 55 && Game.state === 'playing';
+      const want = i < 3 && d < 55 && Game.state === 'playing' && v.kind !== 'tractor';
       if (want && !v.snd) v.snd = SFX.engine(v.kind === 'chingchi' ? 'bike' : v.kind); else if (!want && v.snd) { v.snd.stop(); v.snd = null; }
       if (v.snd) v.snd.set(Math.pow(clamp(1 - d / 55, 0, 1), 0.7) * (v.kind === 'bike' || v.kind === 'chingchi' ? 0.08 : v.kind === 'tractor' ? 0.14 : 0.11), panOf(v.pos), 0.85 + v.cur / v.speed * 0.4);
     });
@@ -4929,7 +4948,8 @@ const Life = {
     if (Game.state !== 'playing') return;
     const E = this.events;
     E.shedT -= dt;
-    if (E.shed === 0 && E.shedT < 0 && SETTINGS.loadShedding) { E.shed = 1; E.t = 0; Env.power = 0; UI.big('BIJLI CHALI GAYI!', 'Load-shedding — the music and lights are off', 'red'); SFX.lostKite(); }
+    // online rooms: the host's game decides when the power goes, everyone loses it together
+    if (E.shed === 0 && E.shedT < 0 && Net.role !== 'client') { E.shedT = rnd(300, 520); if (SETTINGS.loadShedding || Net.role === 'host') { Net.event('shed'); if (SETTINGS.loadShedding) this.startShed(); } }
     if (E.shed === 1) { E.t += dt; if (E.t > 10) { E.shed = 2; Env.power = 0.45; SFX.generator(true); UI.notify('Generators start up across the mohalla… UPS lights flicker on.'); } }
     if (E.shed === 2) { E.t += dt; if (E.t > 55) { E.shed = 0; E.shedT = rnd(300, 520); Env.power = 1; SFX.generator(false); UI.notify('⚡ Bijli aa gayi! Power is back.', 'good'); } }
     // police raid (optional, never during the festival)
@@ -4957,8 +4977,21 @@ const Life = {
       if (Game.policeDay === day) return;
       if (Game.policeAtDay !== day) { Game.policeAtDay = day; Game.policeHour = rnd(10.5, 17.5); }
       if (Game.tod < Game.policeHour || Game.tod > 19) return;
-      if (Game.match || Story.key || Net.mode.type === 'team') return;
+      if (Game.match || Story.key || Net.mode.type === 'battle' || Net.role === 'client') return;
       Game.policeDay = day;
+      Net.event('police');
+      this.startPolice();
+      return;
+    }
+    this.policeStep(dt, P);
+  },
+  startShed() {
+    const E = this.events; if (E.shed !== 0 || Game.state !== 'playing') return;
+    E.shed = 1; E.t = 0; Env.power = 0; UI.big('BIJLI CHALI GAYI!', 'Load-shedding — the music and lights are off', 'red'); SFX.lostKite();
+  },
+  startPolice() { // a patrol drives to your street (called by the daily timer, or by the room host online)
+    const E = this.events; if (E.police || Game.state !== 'playing' || !SETTINGS.policeRaids || Game.festival) return;
+    {
       const streets = this.streetNodes(), home = World.homeHouse;
       const st = World.blockStairs.filter(s => s.blk === home.blk).sort((a, b) => Math.hypot(a.house.cx - home.cx, a.house.cz - home.cz) - Math.hypot(b.house.cx - home.cx, b.house.cz - home.cz))[0];
       const goal = streets.slice().sort((a, b) => Math.hypot(a.x - st.bottom[0], a.z - st.bottom[2]) - Math.hypot(b.x - st.bottom[0], b.z - st.bottom[2]))[0];
@@ -4967,8 +5000,10 @@ const Life = {
       const v = this.addVehicle('police', far); v.route = route; v.ri = 1; v.from = route[0]; v.to = route[1]; v.t = 0; v.speed = 6.5;
       E.police = { v, phase: 'driving', t: 0, stair: st, officers: [] };
       UI.big('🚨 POLICE SIRENS!', 'Basant is banned here — a patrol is coming. Get your kite down!', 'red');
-      return;
     }
+  },
+  policeStep(dt, P) {
+    const E = this.events, k = Game.playerKite, inAir = k.state === 'flying' || k.state === 'grounded' || k.state === 'reeling';
     P.t += dt;
     if (P.phase === 'driving') {
       if (!P.v.route) { P.phase = 'parked'; P.t = 0; }
@@ -5252,8 +5287,6 @@ const Village = {
       if (P.x > f.x1 - 2.5 || P.x < f.x0 + 2.5) { P.dir *= -1; P.z += 2.4; if (P.z > f.z1 - 2) P.z = f.z0 + 2; }
       P.g.position.set(clamp(P.x, f.x0 + 2.5, f.x1 - 2.5), 0, P.z); P.g.rotation.y = P.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       const d = P.g.position.distanceTo(cp);
-      if (playing && d < 60 && !P.snd) P.snd = SFX.engine('tractor'); else if ((!playing || d > 65) && P.snd) { P.snd.stop(); P.snd = null; }
-      if (P.snd) P.snd.set(Math.pow(clamp(1 - d / 60, 0, 1), 0.8) * 0.13, panOf(P.g.position), 1);
     }
     // tube well engine + gushing water
     const tw = World.tubeWell;
@@ -5350,7 +5383,8 @@ const Combat = {
       const key = Math.min(a.uid, b.uid) + '-' + Math.max(a.uid, b.uid);
       if (this.cooldown.has(key)) continue;
       if (this.inDuelConflict(a, b)) continue;
-      if ((a.demo || b.demo) && !(a.demo && b.demo)) continue; // the tutorial demo fights only itself
+      if ((a.demo || b.demo) && !(a.demo && b.demo)) continue;
+      if (Practice.active) { const pk = Game.playerKite; if ((a === pk || b === pk) !== !!(a.practice || b.practice)) continue; } // practice: only you vs Ali // the tutorial demo fights only itself
       if ((a.remote || b.remote) && (!(a === Game.playerKite || b === Game.playerKite) || Net.sameTeam(a, b))) continue; // online kites only tangle with yours
       const r = Kite.ropeCross(a, b); if (!r) continue;
       const kk = a.pos.distanceTo(b.pos);
@@ -5364,7 +5398,7 @@ const Combat = {
       P.t += dt; P.s = r.s; P.u = r.t; P.ia = r.ia; P.ib = r.ib;
       const breakD = 2.2 + (a.size + b.size) * 0.3;
       if (r.d > breakD) P.escT = (P.escT || 0) + dt; else P.escT = Math.max(0, (P.escT || 0) - dt * 0.5);
-      if (P.t > 1.5 && (P.escT > 1.1 || r.d > 16)) { this.end(P, true); continue; }
+      if (P.t > 1.5 && !(a.practice || b.practice || a.demo) && (P.escT > 1.1 || r.d > 16)) { this.end(P, true); continue; }
       // the strings are physically hooked: pull the two rope points together (dheel lets yours slide)
       const na = a.nodes[clamp(r.ia, 1, ROPE_N - 1)], nb = b.nodes[clamp(r.ib, 1, ROPE_N - 1)];
       P.p.addVectors(na, nb).multiplyScalar(0.5);
@@ -5432,10 +5466,12 @@ const Combat = {
     const pulling = k.pull > 0.5 && fl < -0.3, releasing = k.rel > 0.5 && fl > 0.3;
     let name = pulling ? 'pull' : releasing ? 'rel' : 'idle';
     // lapait: switching pull <-> dheel in rhythm keeps the opponent guessing
-    if (name !== 'idle' && name !== k.techName && k.techName && k.techName !== 'idle') {
-      const gap = (k.techAge || 0);
+    // (the brief 'idle' moment while the string changes direction doesn't break the rhythm)
+    if (name !== 'idle' && k.lastTech && name !== k.lastTech) {
+      const gap = (k.lastTechAge || 0);
       k.combo = gap > 0.25 && gap < 1.3 ? Math.min(1.5, k.combo + 0.1) : Math.max(1, k.combo - 0.1);
     }
+    if (name !== 'idle') { if (name === k.lastTech) k.lastTechAge = (k.lastTechAge || 0) + dt; else { k.lastTech = name; k.lastTechAge = 0; } }
     if (name === k.techName) k.techAge = (k.techAge || 0) + dt; else { if (name !== 'idle') k.techAge = 0; k.techName = name; }
     if (k.techAge > 2.6) k.combo = Math.max(1, k.combo - dt * 0.3);
     const bonus = (top && pulling) || (!top && releasing) ? 1.3 : 1;
@@ -5514,6 +5550,12 @@ const Gear = {
     for (const c of cands) { const x = h.cx + c[0], z = h.cz + c[1]; if (!World.bodyHits(x, z, 0.7, h.H + 0.05, h.H + 1.5)) { p = c; break; } }
     this.station = { x: h.cx + p[0], y: h.H, z: h.cz + p[1] };
     World.interact.push({ type: 'station', x: this.station.x, y: h.H, z: this.station.z, r: 2.6, label: 'Kite station' });
+    this.buildStationMesh();
+  },
+  moveStation(x, y, z) { // online rooms: your kite station moves to the roof you were given
+    this.station = { x, y, z };
+    const it = World.interact.find(i => i.type === 'station'); if (it) { it.x = x; it.y = y; it.z = z; }
+    if (this.dropped) { this.dropped = null; if (this.droppedMesh) { scene.remove(this.droppedMesh); this.droppedMesh = null; } this.holding = true; }
     this.buildStationMesh();
   },
   buildStationMesh() {
@@ -5720,6 +5762,7 @@ const UI = {
       case 'story': if (Net.active()) { this.notify('Story mode is single-player — leave the online room first (👥 Play with friends).', 'warn'); break; } this.openPanel('story'); break;
       case 'multi': this.openPanel('multi'); break;
       case 'tutorials': this.openPanel('tutorials'); break;
+      case 'endPractice': Practice.stop(); Game.resume(); break;
       case 'inventory': this.openPanel('inventory'); break;
       case 'achievements': this.openPanel('achievements'); break;
       case 'rivals': this.openPanel('matches', { tab: 'rivals' }); break;
@@ -5727,7 +5770,7 @@ const UI = {
       case 'controls': this.openPanel('controls'); break;
       case 'resume': Game.resume(); break;
       case 'restart': this.modal('Restart this area?', 'You will respawn on your rooftop and the sky resets. Coins and equipment are kept.', [{ t: 'Restart', c: 'danger', f: () => Game.loadArea(Game.areaKey, () => Game.startPlay(false)) }, { t: 'Cancel' }]); break;
-      case 'quit': if (Net.role) Net.leave(); Game.toMenu(); break;
+      case 'quit': Practice.stop(); if (Net.role) Net.leave(); Game.toMenu(); break;
       case 'matches': this.openPanel('matches'); break;
     }
   },
@@ -6022,7 +6065,7 @@ const UI = {
         <p class="note">Add your own songs (MP3) in Settings › Rooftop music — they appear here as tapes on every cassette player.</p>`;
     }
     else if (k === 'station') { $('panelTitle').innerHTML = `Kite Station ${coins}`; body.innerHTML = this.stationBody(); }
-    else if (k === 'grocery') { $('panelTitle').innerHTML = `Bismillah General Store ${coins}`; body.innerHTML = this.storeBody([['tape', 'Repair Tape & Glue', 8, 'Patch your kite: +40 kite condition.', '🩹'], ['rooh', 'Rooh Afza (cold)', 6, 'Run 12% faster for 2 minutes. Great for chasing kites.', '🥤']]); }
+    else if (k === 'grocery') { $('panelTitle').innerHTML = `Bismillah General Store ${coins}`; body.innerHTML = this.storeBody([['tape', 'Repair Tape & Glue', 8, 'Patch your kite: +40 kite condition.', '🩹'], ['rooh', 'Rooh Afza (cold)', 6, 'Run 12% faster for 2 minutes. Great for chasing kites.', '🥤']].concat(Object.keys(CIGS).map(k => [k, CIGS[k].name + ' (20)', CIGS[k].price, `${CIGS[k].desc} You have ${(SAVE.cigs || {})[k] || 0}. Press ${keyLabel(SETTINGS.bindings.smoke)} to smoke one.<br><small class="warnTxt">${SMOKE_WARNING}</small>`, '🚬']))); }
     else if (k === 'story') {
       $('panelTitle').innerHTML = '📖 Story mode — Pind';
       body.innerHTML = '<p class="note">Two stories, both set in the Pind. Your progress is saved at the start of every chapter. Ammi, Dada Ji, Guddi and the village all play their part.</p><div class="cards">' + Object.keys(STORIES).map(key => {
@@ -6341,7 +6384,8 @@ const UI = {
       if (a === 'tape') { Gear.kiteCond = Math.min(100, Gear.kiteCond + 40); this.notify('Kite patched: +40 condition.', 'good'); SFX.buy(); }
       if (a === 'jhabba') { SAVE.jhabba = true; this.notify(`Bought a jhabba! Press ${keyLabel(SETTINGS.bindings.jhabba)} under a stuck kite to knock it down.`, 'good'); SFX.buy(); }
       if (a === 'rooh') { Player.runBoost = 120; this.notify('Thandi Rooh Afza! You run faster for 2 minutes.', 'good'); SFX.slurp(); }
-      if (a === 'chai') { Player.chaiBoost = 150; this.notify('Garam chai! Wider perfect-pull zone for 150 seconds.', 'good'); SFX.slurp(); }
+      if (a === 'chai') { if (Habit.chai()) { this.closePanel(); } else { SAVE.coins += price; SFX.deny(); } }
+      if (CIGS[a]) { SAVE.cigs = SAVE.cigs || {}; SAVE.cigs[a] = (SAVE.cigs[a] || 0) + 20; SAVE.cigBrand = a; SFX.buy(); this.notify(`Bought a pack of ${CIGS[a].name}. Press <b>${keyLabel(SETTINGS.bindings.smoke)}</b> to light one.`, 'good'); }
       writeSave(); Game.playerKite.cond = Gear.kiteCond / 100;
     } else if (act === 'duel') { const f = Game.flyers.find(f => f.rivalKey === a); this.closePanel(); Game.startDuel(f); return; }
     else if (act === 'challenge') { this.closePanel(); Game.startChallenge(a); return; }
@@ -6383,6 +6427,179 @@ const Tutorial = {
     }
     el.style.display = 'block';
     UI.set('lesson', `<div class="lh">👳 Ustad's lesson ${SAVE.tutorial + 1}/${LESSONS.length}</div><b>${L.t}</b><div>${L.d(k)}</div>`);
+  }
+};
+
+// ===== Chai & cigarettes: hand props, sips/drags, steam & smoke, family reactions =====
+const CIGS = {
+  goldleaf: { name: 'Gold Leaf', price: 45, filter: 0xc9a46a, band: 0xd4a017, desc: 'Pack of 20. The classic red-and-gold pack.' },
+  capstan: { name: 'Capstan', price: 30, filter: 0xd9c08a, band: 0x2f6fd6, desc: 'Pack of 20. The everyday blue pack.' }
+};
+const SMOKE_WARNING = '⚠️ Warning: Smoking is injurious to health · تمباکو نوشی صحت کے لیے مضر ہے';
+
+const Habit = {
+  cur: null, puffs: [], tex: null,
+  // ---- props ----
+  smokeTex() {
+    if (this.tex) return this.tex;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(235,235,235,0.9)'); gr.addColorStop(0.5, 'rgba(210,210,210,0.35)'); gr.addColorStop(1, 'rgba(200,200,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); this.tex = new THREE.CanvasTexture(c); return this.tex;
+  },
+  makeCup() {
+    const g = new THREE.Group();
+    const clay = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.45 });
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.075, 14, 1, true), clay); g.add(cup);
+    const base = new THREE.Mesh(new THREE.CircleGeometry(0.03, 14), clay); base.rotation.x = Math.PI / 2; base.position.y = -0.037; g.add(base);
+    const tea = new THREE.Mesh(new THREE.CircleGeometry(0.037, 14), new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.3 })); tea.rotation.x = -Math.PI / 2; tea.position.y = 0.025; g.add(tea);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 12, Math.PI * 1.3), clay); handle.position.set(0.045, 0, 0); handle.rotation.z = -Math.PI / 2 + 0.3; g.add(handle);
+    g.userData.tea = tea; return g;
+  },
+  makeCig(brand) {
+    const B = CIGS[brand] || CIGS.goldleaf, g = new THREE.Group();
+    const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.8 })); paper.position.y = 0.03; g.add(paper);
+    const filter = new THREE.Mesh(new THREE.CylinderGeometry(0.0043, 0.0043, 0.022, 8), new THREE.MeshStandardMaterial({ color: B.filter, roughness: 0.7 })); filter.position.y = -0.011; g.add(filter);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0044, 0.0044, 0.0025, 8), new THREE.MeshStandardMaterial({ color: B.band, metalness: 0.5, roughness: 0.4 })); band.position.y = 0.0005; g.add(band);
+    const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.0044, 0.004, 0.005, 8), new THREE.MeshBasicMaterial({ color: 0xff5a1a })); ember.position.y = 0.0625; g.add(ember);
+    const ash = new THREE.Mesh(new THREE.CylinderGeometry(0.0041, 0.0043, 0.001, 8), new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 1 })); ash.position.y = 0.066; g.add(ash);
+    g.userData = { paper, ember, ash, len: 0.06 };
+    return g;
+  },
+  makeFP() { // first-person forearm + hand that brings the prop to your mouth
+    const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0xc58c5c, roughness: 0.7 });
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xeae3d2, roughness: 0.9 })); sleeve.rotation.x = Math.PI / 2 - 0.5; sleeve.position.set(0, -0.06, 0.12); g.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), skin); hand.scale.set(0.03, 0.02, 0.04); hand.position.set(0, 0, -0.01); g.add(hand);
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 6), skin); thumb.rotation.x = Math.PI / 2; thumb.position.set(-0.032, 0.012, -0.02); thumb.rotation.y = 0.5; g.add(thumb);
+    g.userData.slot = new THREE.Object3D(); g.userData.slot.position.set(0.005, 0.03, -0.04); g.add(g.userData.slot);
+    return g;
+  },
+  // ---- starting ----
+  canStart(kind) {
+    if (this.cur) { UI.notify(this.cur.kind === 'chai' ? 'Finish your chai first.' : 'You are already smoking.', 'warn'); return false; }
+    if (Gear.holding) { UI.notify(`Your hands are full — put the charkhi down first (${keyLabel(SETTINGS.bindings.drop)}).`, 'warn'); return false; }
+    if (Player.sitting && Family.massage) return false;
+    return true;
+  },
+  chai() {
+    if (!this.canStart('chai')) return false;
+    this.begin('chai', this.makeCup(), { sips: 5, gap: 2.4 });
+    UI.notify('☕ Garam doodh patti — sip it slowly. Steady hands for your next pecha!', 'good');
+    return true;
+  },
+  smoke() {
+    const S = SAVE.cigs || {}; const brand = (S[SAVE.cigBrand] > 0) ? SAVE.cigBrand : Object.keys(CIGS).find(b => S[b] > 0);
+    if (!brand) { UI.notify('No cigarettes. The General Store sells Gold Leaf and Capstan.', 'warn'); return false; }
+    if (!this.canStart('smoke')) return false;
+    S[brand]--; writeSave();
+    this.begin('smoke', this.makeCig(brand), { sips: 8, gap: 4.2, brand, lighting: 1.6 });
+    UI.notify(`🚬 You light a ${CIGS[brand].name}. ${S[brand]} left in the pack. Press ${keyLabel(SETTINGS.bindings.smoke)} again to throw it away.`);
+    return true;
+  },
+  begin(kind, prop, o) {
+    const m = Player.model; if (!m) return;
+    const fp = this.makeFP(); camera.add(fp); fp.position.set(0.17, -0.2, -0.32); fp.visible = false;
+    const fpProp = kind === 'chai' ? this.makeCup() : this.makeCig(o.brand); fp.userData.slot.add(fpProp);
+    if (kind === 'smoke') fpProp.rotation.x = -Math.PI / 2 + 0.25; else fpProp.position.y = 0.035;
+    m.handR.add(prop); prop.position.set(0, -0.06, 0.03);
+    if (kind === 'smoke') { prop.rotation.set(Math.PI / 2, 0, 0); prop.position.set(0.012, -0.075, 0.035); }
+    this.cur = Object.assign({ kind, prop, fp, fpProp, t: 0, sip: 0, phase: o.lighting ? 'light' : 'wait', phT: 0, warned: false }, o);
+    if (kind === 'smoke') { this.match(); }
+  },
+  stop(msg) {
+    const C = this.cur; if (!C) return;
+    if (C.prop.parent) C.prop.parent.remove(C.prop); camera.remove(C.fp);
+    if (C.kind === 'smoke' && msg !== 'quiet') { // flick the butt away
+      C.prop.getWorldPosition(_v5); this.puff(_v5, 0.25, 2, 0.2);
+    }
+    Player.action = null; this.cur = null;
+    if (msg && msg !== 'quiet') UI.notify(msg);
+  },
+  // ---- sounds (procedural) ----
+  match() { this.noise(0.12, 3200, 0.25); setTimeout(() => this.noise(0.5, 1200, 0.12), 150); }, // matchstick strike + flare
+  noise(dur, freq, vol) {
+    const ctx = SFX.ctx(); if (!ctx || SETTINGS.mute) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = SFX.noiseBuf();
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.9; const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * SETTINGS.sfx, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(SFX.sfxBus()); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  },
+  cough() { for (let i = 0; i < 3; i++) setTimeout(() => this.noise(0.18, 420 + Math.random() * 200, 0.35), i * 260); },
+  // ---- particles ----
+  puff(pos, size, n, rise, drift) {
+    for (let i = 0; i < n; i++) {
+      let sp = this.puffs.find(p => !p.alive);
+      if (!sp) { if (this.puffs.length > 60) return; const mat = new THREE.SpriteMaterial({ map: this.smokeTex(), transparent: true, depthWrite: false, opacity: 0 }); sp = { s: new THREE.Sprite(mat) }; this.puffs.push(sp); scene.add(sp.s); }
+      sp.alive = true; sp.t = 0; sp.life = rnd(1.6, 2.8); sp.size = size * rnd(0.7, 1.3); sp.s.visible = true;
+      sp.s.position.copy(pos).add(_v6.set(rnd(-0.02, 0.02), rnd(-0.01, 0.02), rnd(-0.02, 0.02)));
+      sp.v = new THREE.Vector3(rnd(-0.05, 0.05), rise * rnd(0.7, 1.2), rnd(-0.05, 0.05)); if (drift) sp.v.add(drift);
+      sp.op = size > 0.2 ? 0.42 : 0.28; sp.warm = 0;
+    }
+  },
+  updatePuffs(dt) {
+    for (const p of this.puffs) {
+      if (!p.alive) continue;
+      p.t += dt; const k = p.t / p.life; if (k >= 1) { p.alive = false; p.s.visible = false; continue; }
+      p.v.addScaledVector(Wind.vec, dt * 0.06); p.v.multiplyScalar(1 - dt * 0.6);
+      p.s.position.addScaledVector(p.v, dt);
+      const sc = p.size * (1 + k * 3.5); p.s.scale.set(sc, sc, sc);
+      p.s.material.opacity = p.op * Math.sin(Math.min(1, k * 4) * Math.PI / 2) * (1 - k);
+    }
+  },
+  // ---- per frame ----
+  mouthPos(out) { const m = Player.model; m.head.getWorldPosition(out); out.y += 0.02; const f = Player.forward(_v6); out.addScaledVector(_v6.set(f.x, 0, f.z).normalize(), 0.16); return out; },
+  update(dt) {
+    this.updatePuffs(dt);
+    const C = this.cur; if (!C) return;
+    if (Gear.holding) { this.stop(C.kind === 'smoke' ? 'You stub out the cigarette to pick up the charkhi.' : 'You put the cup down to pick up the charkhi.'); return; }
+    if (C.kind === 'smoke' && Input.hit('smoke') && C.t > 0.5) { this.stop('You flick the cigarette away.'); return; }
+    C.t += dt; C.phT += dt;
+    const fp = Player.fp; C.fp.visible = fp;
+    // hand-to-mouth timeline
+    let toMouth = 0;
+    if (C.phase === 'light') { toMouth = 1; Player.action = 'drink'; if (C.phT > C.lighting) { C.phase = 'wait'; C.phT = 0; C.prop.getWorldPosition(_v5); this.puff(_v5, 0.12, 2, 0.15); } }
+    else if (C.phase === 'wait') { Player.action = null; if (C.phT > C.gap) { C.phase = 'sip'; C.phT = 0; } }
+    else if (C.phase === 'sip') {
+      const dur = C.kind === 'chai' ? 1.4 : 1.7; toMouth = Math.sin(Math.min(1, C.phT / dur) * Math.PI); Player.action = 'drink';
+      if (C.kind === 'chai' && !C.slurped && C.phT > dur * 0.45) { C.slurped = true; SFX.slurp(); }
+      if (C.kind === 'smoke') { const glow = C.phT > dur * 0.3 && C.phT < dur * 0.7; C.prop.userData.ember.material.color.setHex(glow ? 0xffb04a : 0xff5a1a); C.fpProp.userData.ember.material.color.setHex(glow ? 0xffb04a : 0xff5a1a); }
+      if (C.phT > dur) {
+        C.sip++; C.phase = 'wait'; C.phT = 0; C.slurped = false;
+        if (C.kind === 'smoke') {
+          setTimeout(() => { if (!Player.model) return; const mp = this.mouthPos(new THREE.Vector3()); const f = Player.forward(new THREE.Vector3()); this.puff(mp, 0.22, 4, 0.12, f.multiplyScalar(0.45)); }, 700);
+          const left = 1 - C.sip / C.sips; for (const P of [C.prop, C.fpProp]) { const U = P.userData; U.paper.scale.y = Math.max(0.2, left); U.paper.position.y = 0.03 * Math.max(0.2, left); U.ember.position.y = 0.0625 * Math.max(0.2, left) + 0.0025; U.ash.position.y = U.ember.position.y + 0.003; U.ash.scale.y = 1 + (C.sip % 3) * 2; }
+          if (C.sip === 1 && Math.random() < 0.35) { this.cough(); UI.notify('*khaans khaans* — strong one.'); }
+          this.familyCheck();
+        } else { const tea = C.prop.userData.tea; tea.position.y = 0.025 - C.sip * 0.011; C.fpProp.userData.tea.position.y = tea.position.y; }
+        if (C.sip >= C.sips) {
+          if (C.kind === 'chai') { Player.chaiBoost = 150; this.stop('☕ Chai khatam — steady hands for 150 seconds (wider perfect-jhatka zone).'); SFX.good(); }
+          else this.stop('You finish the cigarette and flick the butt away.');
+          return;
+        }
+      }
+    }
+    // steam over the cup, thin smoke off the cigarette
+    C.steamT = (C.steamT || 0) - dt;
+    if (C.steamT <= 0) {
+      C.steamT = C.kind === 'chai' ? 0.35 : 0.22;
+      const src = fp ? C.fpProp : C.prop; src.getWorldPosition(_v5);
+      if (C.kind === 'chai' && C.sip < C.sips - 1) { _v5.y += 0.05; this.puff(_v5, 0.035, 1, 0.18); }
+      if (C.kind === 'smoke' && C.phase !== 'light') { const U = src.userData; U.ember.getWorldPosition(_v5); this.puff(_v5, 0.03, 1, 0.22); }
+    }
+    // first-person hand
+    const rest = _v4.set(0.18, -0.24, -0.4), mouth = _v5.set(0.03, -0.14, -0.31);
+    C.fp.position.lerpVectors(rest, mouth, toMouth);
+    C.fp.rotation.set(-0.15 + toMouth * (C.kind === 'chai' ? 0.55 : 0.2), 0.25 - toMouth * 0.25, 0);
+    if (fp && toMouth > 0.85 && C.kind === 'smoke' && C.phase === 'light') { _v6.set(0, -0.06, -0.25).applyMatrix4(camera.matrixWorld); if (Math.random() < 0.3) this.puff(_v6, 0.02, 1, 0.1); }
+  },
+  familyCheck() {
+    const C = this.cur; if (!C || C.warned) return;
+    for (const [a, line, mood] of [[Family.ammi, { r: 'Yeh kya kar rahe ho?! Sigrate? Phenko isay abhi!', en: "What are you doing?! A cigarette? Throw it away right now!", ur: 'یہ کیا کر رہے ہو؟! سگریٹ؟ پھینکو اسے ابھی!', hi: 'ये क्या कर रहे हो?! सिगरेट? फेंको इसे अभी!' }, 12],
+      [Family.dada, { r: 'Puttar, yeh sehat ke liye zeher hai. Chhor de.', en: 'Son, this is poison for your health. Give it up.', ur: 'پتر، یہ صحت کے لیے زہر ہے۔ چھوڑ دے۔', hi: 'पुत्तर, ये सेहत के लिए ज़हर है। छोड़ दे।' }, 5]]) {
+      if (!a || !a.pos || a.pos.distanceTo(Player.pos) > 12) continue;
+      C.warned = true; Voice.sayAs(a, line); if (a.watch) a.watch(Player.model ? { pos: Player.pos } : null, 4);
+      const F = Family.fam && Family.fam(); if (F) { F.mood = Math.max(0, F.mood - mood); writeSave(); }
+      if (a === Family.ammi && a.emote) a.emote('scold', 3);
+      break;
+    }
   }
 };
 
@@ -6476,6 +6693,7 @@ const Net = {
     if (announce) UI.notify(on ? '🪁 Computer kite flyers are back in the sky.' : '🪁 Computer kite flyers are off — only real players in the sky.');
     if (UI.panelKind === 'multi') UI.renderPanel();
   },
+  event(k) { if (this.role === 'host') this.broadcast({ t: 'ev', k }); },
   toggleAI(on) { if (this.role !== 'host') return; const m = { t: 'ai', on }; this.broadcast(m); this.setAI(on, true); },
   // ---------- library + server ----------
   lib() {
@@ -6506,7 +6724,8 @@ const Net = {
     const peer = new Peer(NET_PREFIX + code, this.opts()); this.peer = peer;
     peer.on('open', id => {
       this.role = 'host'; this.me = id; this.code = code; this.area = Game.areaKey;
-      this.roster = { [id]: Object.assign(this.myInfo(), { host: true }) };
+      this.layout = SETTINGS.netLayout || 'groups'; this.homeStation = Object.assign({}, Gear.station); this._spots = null; this.roofIdx = 0;
+      this.roster = { [id]: Object.assign(this.myInfo(), { host: true }, this.groups() ? { team: 'shehr', roof: null } : { team: null, roof: 0 }) };
       this.setAI(SETTINGS.netAI !== false);
       this.setStatus(''); UI.notify(`Room <b>${code}</b> is open! Tell your friends to press <b>Play with friends › Join</b> and type ${code}.`, 'good');
       this.startVoice(); this.showHud(); this.keepAlive();
@@ -6558,6 +6777,7 @@ const Net = {
     try { if (this.peer) this.peer.destroy(); } catch (e) { }
     if (this.localStream) this.localStream.getTracks().forEach(t => t.stop());
     if (this.ai === false) this.setAI(true);
+    if (this.role) this.resetRoof();
     const was = this.role; if (this.ducked) { this.ducked = false; Voice.duck(false, 'friends'); }
     Object.assign(this, { voiceTried: false, voiceStarting: false, pending: [], peer: null, role: null, code: '', me: null, hostConn: null, roster: {}, states: {}, mode: { type: 'free' }, localStream: null, claimed: new Set() });
     this.conns = new Map(); this.players = new Map(); this.calls = new Map();
@@ -6574,8 +6794,9 @@ const Net = {
     if (this.role === 'host') {
       switch (d.t) {
         case 'hello': {
-          this.roster[from] = Object.assign({}, d.info, { team: this.mode.type === 'team' ? this.pickTeam() : null });
-          c.send({ t: 'welcome', id: from, roster: this.roster, mode: this.mode, area: Game.areaKey, env: this.env(), code: this.code, ai: this.ai !== false });
+          this.roster[from] = Object.assign({}, d.info, this.groups() ? { team: this.pickTeam(), roof: null } : { team: null, roof: this.freeRoof() });
+          if (this.mode.type === 'battle' && this.mode.solo) this.mode.score[from] = 0;
+          c.send({ t: 'welcome', id: from, roster: this.roster, mode: this.mode, area: Game.areaKey, env: this.env(), code: this.code, ai: this.ai !== false, layout: this.layout || 'groups' });
           this.broadcast({ t: 'roster', roster: this.roster }); this.syncPlayers(); this.callAll();
           UI.notify(`👥 ${esc(d.info.name)} joined the room!`, 'good'); SFX.good(); return;
         }
@@ -6590,15 +6811,16 @@ const Net = {
     // client
     switch (d.t) {
       case 'welcome': {
-        this.me = d.id; this.roster = d.roster; this.mode = d.mode || { type: 'free' }; this.area = d.area;
-        const after = () => { this.setAI(d.ai !== false); this.spreadOut(); this.applyEnv(d.env); this.syncPlayers(); this.startVoice(); this.showHud(); this.keepAlive(); this.setStatus(''); UI.closePanel(); UI.notify(`Joined room <b>${this.code}</b>. Press <b>Enter</b> to chat, hold <b>${keyLabel(SETTINGS.bindings.talk)}</b> to talk.`, 'good'); };
+        this.me = d.id; this.roster = d.roster; this.layout = d.layout || 'groups'; this.mode = d.mode || { type: 'free' }; this.area = d.area;
+        const after = () => { this.setAI(d.ai !== false); if (!this.homeStation) this.homeStation = Object.assign({}, Gear.station); this.roofIdx = null; this.applyRoof(true); this.spreadOut(); this.applyEnv(d.env); this.syncPlayers(); this.startVoice(); this.showHud(); this.keepAlive(); this.setStatus(''); UI.closePanel(); UI.notify(`Joined room <b>${this.code}</b>. Press <b>Enter</b> to chat, hold <b>${keyLabel(SETTINGS.bindings.talk)}</b> to talk.`, 'good'); };
         if (Game.areaKey !== d.area || Game.state !== 'playing') Game.loadArea(d.area, () => { Game.startPlay(false); after(); }); else after();
         return;
       }
-      case 'roster': this.roster = d.roster; this.syncPlayers(); this.callAll(); this.showHud(); return;
+      case 'roster': this.roster = d.roster; this.syncPlayers(); this.callAll(); this.showHud(); this.applyRoof(); if (UI.panelKind === 'multi') UI.renderPanel(); return;
       case 'snap': for (const id in d.s) { if (id === this.me) continue; const rp = this.players.get(id); if (rp) rp.apply(d.s[id]); } return;
       case 'env': this.applyEnv(d.env); return;
       case 'ai': this.setAI(d.on, true); return;
+      case 'ev': if (d.k === 'shed' && SETTINGS.loadShedding) Life.startShed(); if (d.k === 'police') Life.startPolice(); return;
       case 'area': this.area = d.area; if (Game.areaKey !== d.area) { UI.notify(`The host moved the room to ${AREAS[d.area].name}.`); Game.loadArea(d.area, () => Game.startPlay(false)); } return;
       default: this.handleEvent(d);
     }
@@ -6612,7 +6834,8 @@ const Net = {
         const who = this.roster[d.by]; if (who) UI.notify(`${esc(who.name)} grabbed the falling kite!`); return;
       }
       case 'chat': return this.showChat(d.from, d.text);
-      case 'mode': this.mode = d.mode; if (d.roster) this.roster = d.roster; this.syncPlayers(); this.showHud(); if (d.mode.type === 'team') { const t = this.roster[this.me] && this.roster[this.me].team; UI.big('TEAM BATTLE!', `You are on team ${TEAMS[t] ? TEAMS[t].icon + ' ' + TEAMS[t].name : ''} — cut the other team's kites!`, 'gold'); } return;
+      case 'mode': this.mode = d.mode; if (d.roster) this.roster = d.roster; this.syncPlayers(); this.showHud(); if (d.mode.type === 'battle') { const t = this.roster[this.me] && this.roster[this.me].team; UI.big(d.mode.solo ? 'BATTLE — ALL ALONE!' : 'GROUP BATTLE!', d.mode.solo ? 'Every kite is your rival. Most cuts wins!' : `You are on team ${TEAMS[t] ? TEAMS[t].icon + ' ' + TEAMS[t].name : ''} — cut the other group's kites!`, 'gold'); } return;
+      case 'layout': return this.handleLayout(d);
       case 'score': this.mode.score = d.score; this.showHud(); return;
       case 'modeEnd': return this.endBattle(d);
     }
@@ -6658,7 +6881,7 @@ const Net = {
     if (this.role === 'host') {
       for (const id in this.states) { if (id === this.me) continue; const rp = this.players.get(id); if (rp) rp.apply(this.states[id]); }
       this.envT -= dt; if (this.envT <= 0) { this.envT = 2; this.broadcast({ t: 'env', env: this.env() }); }
-      if (this.mode.type === 'team') { this.mode.left = Math.max(0, this.mode.endsAt - Date.now()); if (this.mode.left <= 0) this.finishBattle(); }
+      if (this.mode.type === 'battle') { this.mode.left = Math.max(0, this.mode.endsAt - Date.now()); if (this.mode.left <= 0) this.finishBattle(); }
     }
     // chat keys
     if (Game.state === 'playing' && !Game.panel && Input.locked) {
@@ -6669,7 +6892,7 @@ const Net = {
   },
   // ---------- kites & cuts ----------
   sameTeam(a, b) {
-    if (this.mode.type !== 'team') return false;
+    if (!this.groups()) return false;
     const ta = a === Game.playerKite ? (this.roster[this.me] || {}).team : a.netOwner ? a.netOwner.team : null;
     const tb = b === Game.playerKite ? (this.roster[this.me] || {}).team : b.netOwner ? b.netOwner.team : null;
     return !!ta && ta === tb;
@@ -6694,29 +6917,84 @@ const Net = {
     Sky.unregister(k);
   },
   onClaim(fk) { if (this.active() && fk.netId) this.send({ t: 'claim', id: fk.netId }); },
-  // ---------- team battle ----------
+  // ---------- room layout: group vs group (one roof per team) or all alone (one roof each) ----------
+  groups() { return (this.layout || 'groups') === 'groups'; },
   pickTeam() { const c = { shehr: 0, pind: 0 }; for (const id in this.roster) { const t = this.roster[id].team; if (c[t] !== undefined) c[t]++; } return c.shehr <= c.pind ? 'shehr' : 'pind'; },
+  freeRoof() { const used = new Set(Object.values(this.roster).map(r => r.roof)); let i = 0; while (used.has(i)) i++; return i; },
+  assignAll() { // host: (re)deal teams and roofs for the current layout
+    const ids = Object.keys(this.roster);
+    ids.forEach((id, i) => { const r = this.roster[id]; if (this.groups()) { r.team = i % 2 ? 'pind' : 'shehr'; r.roof = null; } else { r.team = null; r.roof = i; } });
+  },
+  setLayout(layout) {
+    if (this.role !== 'host') return;
+    if (this.mode.type === 'battle') this.finishBattle();
+    this.layout = layout; SETTINGS.netLayout = layout; writeSettings(); this.assignAll();
+    const m = { t: 'layout', layout, roster: this.roster }; this.broadcast(m); this.handleLayout(m);
+  },
+  handleLayout(d) {
+    this.layout = d.layout; if (d.roster) this.roster = d.roster;
+    this.syncPlayers(); this.showHud(); this.applyRoof(true);
+    UI.notify(this.groups() ? '👥 <b>Group vs group</b> — your team shares one roof. Cut the other group\'s kites!' : '🧍 <b>All alone</b> — everyone has their own roof. Every kite in the sky is your rival.', 'good');
+    if (UI.panelKind === 'multi') UI.renderPanel();
+  },
+  switchTeam(id) { if (this.role !== 'host' || !this.groups() || !this.roster[id]) return; const r = this.roster[id]; r.team = r.team === 'shehr' ? 'pind' : 'shehr'; this.broadcast({ t: 'roster', roster: this.roster }); this.syncPlayers(); this.applyRoof(); if (UI.panelKind === 'multi') UI.renderPanel(); },
+  spots() { // roofs with their own staircase, the same list on every computer (the world is identical)
+    if (this._spots && this._spotsFor === World.group) return this._spots;
+    const home = World.homeHouse, hs = this.homeStation || Gear.station, out = [{ x: hs.x, y: hs.y, z: hs.z, h: home }];
+    const seen = new Set([home]), cands = [];
+    for (const st of World.blockStairs || []) { const h = st.house; if (!h || seen.has(h) || h.shop) continue; seen.add(h); cands.push(h); }
+    cands.sort((a, b) => Math.hypot(a.cx - home.cx, a.cz - home.cz) - Math.hypot(b.cx - home.cx, b.cz - home.cz));
+    const offs = [[1.6, -1.6], [-1.6, -1.6], [1.6, 1.6], [-1.6, 1.6], [2.4, 0], [-2.4, 0], [0, 2.2], [0, -2.2], [0, 0]];
+    for (const h of cands) {
+      if (out.some(o => Math.hypot(o.x - h.cx, o.z - h.cz) < 16)) continue;
+      for (const [dx, dz] of offs) { const x = h.cx + dx, z = h.cz + dz; if (World.bodyHits(x, z, 0.7, h.H + 0.05, h.H + 1.5)) continue; const g = World.heightAt(x, z, h.H + 0.5, 0.3); if (!g || Math.abs(g.h - h.H) > 0.1) continue; out.push({ x, y: h.H, z, h }); break; }
+      if (out.length >= 8) break;
+    }
+    this._spots = out; this._spotsFor = World.group; return out;
+  },
+  teamSpot() { const S = this.spots(); let best = 1, bd = 1e9; for (let i = 1; i < S.length; i++) { const d = Math.abs(Math.hypot(S[i].x - S[0].x, S[i].z - S[0].z) - 42); if (d < bd) { bd = d; best = i; } } return S[best] ? best : 0; },
+  myRoof() { const r = this.roster[this.me]; if (!r) return 0; if (this.groups()) return r.team === 'pind' ? this.teamSpot() : 0; return (r.roof || 0) % this.spots().length; },
+  applyRoof(force) {
+    if (!this.role || !this.me || !World.homeHouse || Game.state === 'menu') return;
+    const i = this.myRoof(); if (i === this.roofIdx && !force) return;
+    const s = this.spots()[i]; if (!s) return; this.roofIdx = i;
+    const k = Game.playerKite;
+    if (k.state !== 'hand' && k.state !== 'lost') { for (const P of Combat.pechas.slice()) if (P.a === k || P.b === k) Combat.end(P, false); k.state = 'hand'; k.hideAll(); }
+    Gear.moveStation(s.x, s.y, s.z);
+    let px = s.x - 1.2, pz = s.z + 0.8; if (World.bodyHits(px, pz, 0.35, s.y + 0.3, s.y + 1.7)) { px = s.x; pz = s.z + 1.3; }
+    Player.spawn(px, s.y, pz, 0); if (Player.model) Player.model.group.position.copy(Player.pos);
+    const mates = Object.keys(this.roster).filter(id => id !== this.me && this.roster[id].team && this.roster[id].team === (this.roster[this.me] || {}).team).map(id => this.roster[id].name);
+    if (this.groups()) { const t = (this.roster[this.me] || {}).team; UI.notify(`${TEAMS[t] ? TEAMS[t].icon + ' Team ' + TEAMS[t].name : 'Your team'}'s roof${mates.length ? ' — with ' + mates.map(esc).join(', ') : ''}. Your kite station moved here.`, 'good'); }
+    else UI.notify('🧍 This is your own roof — your kite station moved here. Every other kite is a rival.', 'good');
+  },
+  resetRoof() { this.roofIdx = null; if (this.homeStation && Gear.station && (Gear.station.x !== this.homeStation.x || Gear.station.z !== this.homeStation.z)) { Gear.moveStation(this.homeStation.x, this.homeStation.y, this.homeStation.z); const k = Game.playerKite; if (k.state !== 'flying') Player.spawn(this.homeStation.x - 1.2, this.homeStation.y, this.homeStation.z + 0.8, 0); } },
+  // ---------- battles (timed, most cuts wins) ----------
   startBattle(mins = 5) {
     if (this.role !== 'host') return;
-    const ids = Object.keys(this.roster); ids.forEach((id, i) => this.roster[id].team = i % 2 ? 'pind' : 'shehr');
-    this.mode = { type: 'team', score: { shehr: 0, pind: 0 }, endsAt: Date.now() + mins * 60000, left: mins * 60000 };
+    const solo = !this.groups(), score = {};
+    if (solo) for (const id in this.roster) score[id] = 0; else { score.shehr = 0; score.pind = 0; }
+    this.mode = { type: 'battle', solo, score, endsAt: Date.now() + mins * 60000, left: mins * 60000 };
     const m = { t: 'mode', mode: this.mode, roster: this.roster }; this.broadcast(m); this.handleEvent(m); this.syncPlayers();
   },
   scoreCut(d) {
-    if (this.mode.type !== 'team' || !d.by) return;
-    const a = this.roster[d.by], v = this.roster[d.v]; if (!a || !v || !a.team || a.team === v.team) return;
-    this.mode.score[a.team]++; const m = { t: 'score', score: this.mode.score }; this.broadcast(m); this.handleEvent(m);
+    if (this.mode.type !== 'battle' || !d.by) return;
+    const a = this.roster[d.by], v = this.roster[d.v]; if (!a || !v) return;
+    if (this.mode.solo) this.mode.score[d.by] = (this.mode.score[d.by] || 0) + 1;
+    else { if (!a.team || a.team === v.team) return; this.mode.score[a.team]++; }
+    const m = { t: 'score', score: this.mode.score }; this.broadcast(m); this.handleEvent(m);
   },
   finishBattle() {
-    const s = this.mode.score, win = s.shehr === s.pind ? 'draw' : s.shehr > s.pind ? 'shehr' : 'pind';
-    const m = { t: 'modeEnd', score: s, win }; this.broadcast(m); this.handleEvent(m);
+    if (this.mode.type !== 'battle') return;
+    const s = this.mode.score, keys = Object.keys(s), top = Math.max(...keys.map(k => s[k]));
+    const lead = keys.filter(k => s[k] === top), win = lead.length !== 1 ? 'draw' : lead[0];
+    const m = { t: 'modeEnd', score: s, win, solo: this.mode.solo }; this.broadcast(m); this.handleEvent(m);
   },
   endBattle(d) {
-    const mine = (this.roster[this.me] || {}).team, s = d.score;
-    this.mode = { type: 'free' }; for (const id in this.roster) this.roster[id].team = null; this.syncPlayers(); this.showHud();
-    const res = d.win === 'draw' ? 'DRAW!' : d.win === mine ? 'YOUR TEAM WON!' : 'YOUR TEAM LOST';
-    const c = d.win === mine ? 200 : d.win === 'draw' ? 100 : 50; Game.addCoins(c);
-    UI.big(res, `${TEAMS.shehr.icon} Shehr ${s.shehr} — ${s.pind} Pind ${TEAMS.pind.icon} · +${c} 🪙`, d.win === mine || d.win === 'draw' ? 'gold' : 'red');
+    const mine = d.solo ? this.me : (this.roster[this.me] || {}).team, s = d.score;
+    this.mode = { type: 'free' }; this.syncPlayers(); this.showHud();
+    const won = d.win === mine, c = won ? 200 : d.win === 'draw' ? 100 : 50; Game.addCoins(c);
+    const board = d.solo ? Object.keys(s).sort((a, b) => s[b] - s[a]).map(id => `${esc((this.roster[id] || {}).name || '?')} ${s[id]}`).join(' · ') : `${TEAMS.shehr.icon} Shehr ${s.shehr} — ${s.pind} Pind ${TEAMS.pind.icon}`;
+    UI.big(d.win === 'draw' ? 'DRAW!' : won ? (d.solo ? 'YOU WON!' : 'YOUR TEAM WON!') : (d.solo ? `${esc((this.roster[d.win] || {}).name || '')} WON` : 'YOUR TEAM LOST'), `${board} · +${c} 🪙`, won || d.win === 'draw' ? 'gold' : 'red');
   },
   // ---------- chat ----------
   openChat() {
@@ -6802,7 +7080,10 @@ const Net = {
     this.hudT = (this.hudT || 0) - dt; if (this.hudT > 0) return; this.hudT = 0.25;
     const n = Object.keys(this.roster).length;
     let h = `<div class="nh"><b>👥 Room ${this.code}</b> · ${n} player${n > 1 ? 's' : ''} · ${this.role === 'host' ? 'you are host' : 'online'}</div>`;
-    if (this.mode.type === 'team') { const s = this.mode.score || { shehr: 0, pind: 0 }, left = Math.max(0, (this.mode.endsAt || 0) - Date.now()); h += `<div class="nscore"><span style="color:${TEAMS.shehr.color}">${TEAMS.shehr.icon} Shehr ${s.shehr}</span> — <span style="color:${TEAMS.pind.color}">${s.pind} Pind ${TEAMS.pind.icon}</span> · ${fmtTime(left / 1000)}</div>`; }
+    h += `<div class="nk" style="margin:0 0 4px">${this.groups() ? '👥 Group vs group' : '🧍 All alone'}</div>`;
+    if (this.mode.type === 'battle') { const s = this.mode.score || {}, left = Math.max(0, (this.mode.endsAt || 0) - Date.now());
+      h += this.mode.solo ? `<div class="nscore">⚔️ ${fmtTime(left / 1000)}<br><small>${Object.keys(s).sort((a, b) => s[b] - s[a]).slice(0, 4).map(id => `${esc((this.roster[id] || {}).name || '?')} ${s[id]}`).join(' · ')}</small></div>`
+        : `<div class="nscore"><span style="color:${TEAMS.shehr.color}">${TEAMS.shehr.icon} Shehr ${s.shehr || 0}</span> — <span style="color:${TEAMS.pind.color}">${s.pind || 0} Pind ${TEAMS.pind.icon}</span> · ${fmtTime(left / 1000)}</div>`; }
     h += Object.keys(this.roster).map(id => { const r = this.roster[id], rp = this.players.get(id), sp = id === this.me ? this.talking : rp && rp.speaking; return `<div class="np">${r.team ? TEAMS[r.team].icon : '•'} ${esc(r.name)}${id === this.me ? ' (you)' : ''}${r.host ? ' 👑' : ''} ${sp ? '🎙️' : ''}${rp && rp.muted ? ' 🔇' : ''}</div>`; }).join('');
     h += `<div class="nk">${SETTINGS.voiceChat === 'open' ? '🎙 Open mic' : SETTINGS.voiceChat === 'off' ? '🔇 Voice off' : `Hold <b>${keyLabel(SETTINGS.bindings.talk)}</b> to talk`} · <b>Enter</b> chat · <b>1-4</b> quick chat</div>`;
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
@@ -6825,7 +7106,7 @@ const Net = {
         <div class="settings"><label class="srow"><span>Your name</span><input type="text" id="nName" maxlength="16" value="${esc(Voice.name())}"></label>
         <label class="srow"><span>Kameez colour</span><div class="swatches">${NET_SHIRTS.map(c => `<button class="nsw ${c === sh ? 'on' : ''}" data-shirt="${c}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div></label></div>
         <div class="cards">
-          <div class="card"><div class="icon">🏠</div><h4>Host a room</h4><p>You get a 4-digit code. Your neighbourhood (${AREAS[Game.areaKey] ? AREAS[Game.areaKey].name : 'Shehr'}) becomes the room. Send the code to your friends.</p><label class="aiOpt"><input type="checkbox" id="nAI" ${SETTINGS.netAI !== false ? 'checked' : ''}> Computer kite flyers (rivals) in the sky</label><button class="btn gold" id="nHost">Host a room</button></div>
+          <div class="card"><div class="icon">🏠</div><h4>Host a room</h4><p>You get a 4-digit code. Your neighbourhood (${AREAS[Game.areaKey] ? AREAS[Game.areaKey].name : 'Shehr'}) becomes the room. Send the code to your friends.</p><label class="aiOpt">Roofs: <select id="nLayout"><option value="groups" ${(SETTINGS.netLayout || 'groups') === 'groups' ? 'selected' : ''}>👥 Group vs group (one roof per team)</option><option value="solo" ${SETTINGS.netLayout === 'solo' ? 'selected' : ''}>🧍 All alone (own roof each)</option></select></label><label class="aiOpt"><input type="checkbox" id="nAI" ${SETTINGS.netAI !== false ? 'checked' : ''}> Computer kite flyers (rivals) in the sky</label><button class="btn gold" id="nHost">Host a room</button></div>
           <div class="card"><div class="icon">🔑</div><h4>Join a room</h4><p>Type the code your friend sent you.</p><input type="text" id="nCode" maxlength="4" inputmode="numeric" placeholder="1234" style="font-size:22px;width:110px;text-align:center;letter-spacing:4px"> <button class="btn gold" id="nJoin">Join</button></div>
         </div>
         ${this.status ? `<p class="note" id="nStatus"><b>${esc(this.status)}</b></p>` : ''}
@@ -6836,12 +7117,15 @@ const Net = {
       const ids = Object.keys(this.roster);
       body.innerHTML = `<div class="stRow"><div class="stBox"><b>Room code</b><br><span style="font-size:40px;letter-spacing:6px;color:#ffd23f">${this.code}</span></div>
           <div class="stBtns"><button class="btn gold" id="nCopy">📋 Copy invite</button><button class="btn danger" id="nLeave">Leave room</button></div></div>
-        <h3>Players (${ids.length}/6)</h3><div class="songList">${ids.map(id => { const r = this.roster[id], rp = this.players.get(id); return `<div class="songRow"><span>${r.team ? TEAMS[r.team].icon : '🧑'} <b>${esc(r.name)}</b>${id === this.me ? ' (you)' : ''}${r.host ? ' 👑 host' : ''}${rp && rp.away ? ' <span class="dim">(loading…)</span>' : ''}</span>${id !== this.me ? `<button class="mini ${rp && rp.muted ? 'on' : ''}" data-mute="${id}">${rp && rp.muted ? '🔇 Muted' : '🔊 Mute'}</button>` : ''}</div>`; }).join('')}</div>
+        <h3>Players (${ids.length}/6)</h3><div class="songList">${ids.map(id => { const r = this.roster[id], rp = this.players.get(id); return `<div class="songRow"><span>${r.team ? TEAMS[r.team].icon : '🧑'} <b>${esc(r.name)}</b>${id === this.me ? ' (you)' : ''}${r.host ? ' 👑 host' : ''}${rp && rp.away ? ' <span class="dim">(loading…)</span>' : ''}</span><span>${this.role === 'host' && this.groups() ? `<button class="mini" data-team="${id}">⇄ Team</button> ` : ''}${id !== this.me ? `<button class="mini ${rp && rp.muted ? 'on' : ''}" data-mute="${id}">${rp && rp.muted ? '🔇 Muted' : '🔊 Mute'}</button>` : ''}</span></div>`; }).join('')}</div>
+        <h3>Roofs</h3>
+        <div class="cards"><div class="card ${this.groups() ? 'sel' : ''}"><div class="icon">👥</div><h4>Group vs group</h4><p>Two teams (Shehr 🟠 vs Pind 🟢). Each team shares <b>one roof</b>. Teammates' kites never tangle.</p>${this.role === 'host' ? `<button class="btn ${this.groups() ? '' : 'gold'}" data-layout="groups" ${this.groups() ? 'disabled' : ''}>${this.groups() ? '✔ Selected' : 'Use this'}</button>` : this.groups() ? '<b>✔ Current</b>' : ''}</div>
+        <div class="card ${!this.groups() ? 'sel' : ''}"><div class="icon">🧍</div><h4>All alone</h4><p>Everyone gets <b>their own roof</b>. Every kite is a rival. Fallen kites float further and swerve — catching is harder.</p>${this.role === 'host' ? `<button class="btn ${!this.groups() ? '' : 'gold'}" data-layout="solo" ${!this.groups() ? 'disabled' : ''}>${!this.groups() ? '✔ Selected' : 'Use this'}</button>` : !this.groups() ? '<b>✔ Current</b>' : ''}</div></div>
         <h3>Sky</h3>
         ${this.role === 'host' ? `<label class="srow"><span>Computer kite flyers (rivals) <span class="dim">— off = only you and your friends in the sky</span></span><input type="checkbox" id="nAIroom" ${this.ai !== false ? 'checked' : ''}></label>` : `<p class="note">Computer kite flyers: <b>${this.ai !== false ? 'ON' : 'OFF'}</b> <span class="dim">(the host decides)</span></p>`}
         <h3>Game mode</h3>
-        ${this.mode.type === 'team' ? `<p class="note">⚔️ <b>Team battle running</b> — Shehr ${this.mode.score.shehr} : ${this.mode.score.pind} Pind. Cut the other team's kites. Your own team's kites can't tangle with yours.</p>${this.role === 'host' ? '<button class="btn" id="nStop">End battle now</button>' : ''}`
-          : `<p class="note">🪁 <b>Free flying</b> — anyone can pecha anyone. Cut kites fall for everyone: first to grab one keeps it.</p>${this.role === 'host' ? `<p>Start a <b>Team battle: Shehr vs Pind</b> (teams are split automatically, most cuts wins): <button class="btn gold" data-battle="3">3 min</button> <button class="btn gold" data-battle="5">5 min</button> <button class="btn gold" data-battle="10">10 min</button></p>` : '<p class="dim">Only the host can start a team battle.</p>'}`}
+        ${this.mode.type === 'battle' ? `<p class="note">⚔️ <b>${this.mode.solo ? 'All-alone battle' : 'Group battle'} running</b> — most cuts when the timer ends wins.</p>${this.role === 'host' ? '<button class="btn" id="nStop">End battle now</button>' : ''}`
+          : `<p class="note">🪁 <b>Free flying</b> — no scores. Cut kites fall for everyone: first to grab one keeps it.</p>${this.role === 'host' ? `<p>Start a timed <b>${this.groups() ? 'group battle (team cuts count)' : 'battle — every player for himself'}</b>: <button class="btn gold" data-battle="3">3 min</button> <button class="btn gold" data-battle="5">5 min</button> <button class="btn gold" data-battle="10">10 min</button></p>` : '<p class="dim">Only the host can start a battle.</p>'}`}
         ${this.role === 'host' ? `<p class="dim">To change neighbourhood, travel as usual — everyone in the room comes with you.</p>` : ''}
         ${voiceBox}
         <p class="dim">Keys: hold <b>${keyLabel(SETTINGS.bindings.talk)}</b> to talk · <b>Enter</b> to type · <b>1</b>–<b>4</b> quick shouts (${QUICK_CHAT.map(esc).join(' · ')})</p>`;
@@ -6857,11 +7141,14 @@ const Net = {
     on('nVol', 'oninput', e => { SETTINGS.voiceChatVol = parseFloat(e.target.value); writeSettings(); });
     on('nProx', 'onchange', e => { SETTINGS.proxVoice = e.target.checked; writeSettings(); });
     on('nCopy', 'onclick', () => { const t = this.invite(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => UI.notify('Invite copied — paste it to your friends on WhatsApp.', 'good')).catch(() => UI.modal('Invite your friends', esc(t), [{ t: 'OK' }])); });
+    on('nLayout', 'onchange', e => { SETTINGS.netLayout = e.target.value; writeSettings(); });
     on('nAI', 'onchange', e => { SETTINGS.netAI = e.target.checked; writeSettings(); });
     on('nAIroom', 'onchange', e => { SETTINGS.netAI = e.target.checked; writeSettings(); this.toggleAI(e.target.checked); });
     on('nLeave', 'onclick', () => { SFX.click(); this.leave(); });
     on('nStop', 'onclick', () => { SFX.click(); this.finishBattle(); this.renderPanel(body); });
     body.querySelectorAll('[data-battle]').forEach(b => b.onclick = () => { SFX.click(); this.startBattle(+b.dataset.battle); UI.closePanel(); });
+    body.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => { SFX.click(); this.setLayout(b.dataset.layout); });
+    body.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { SFX.click(); this.switchTeam(b.dataset.team); });
     body.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { const rp = this.players.get(b.dataset.mute); if (rp) rp.muted = !rp.muted; this.renderPanel(body); });
   },
   recall() { for (const c of this.calls.values()) try { c.close(); } catch (e) { } this.calls.clear(); this.callAll(); },
@@ -6874,7 +7161,9 @@ const Net = {
     }
   },
   onArea(key) {
+    this.homeStation = Object.assign({}, Gear.station); this._spots = null; this.roofIdx = null;
     if (this.role && this.ai === false) this.setAI(false);
+    if (this.role && this.me && Game.state !== 'menu') setTimeout(() => this.applyRoof(true), 50);
     if (this.role === 'host') { this.area = key; this.broadcast({ t: 'area', area: key }); }
     for (const rp of this.players.values()) { rp.got = false; rp.p.group.visible = false; if (rp.kite) { rp.kite.state = 'hand'; rp.kite.hideAll(); } }
   },
@@ -7524,6 +7813,7 @@ const Demo = {
     Combat.start(a, b, Kite.ropeCross(a, b) || { ia: 13, ib: 13, s: 0.7, t: 0.7, d: 0 });
   },
   update(dt) {
+    dt *= 0.6; // the whole demo runs in slow motion
     const A = this.A, B = this.B, a = A.kite, b = B.kite, st = this.step;
     this.t += dt;
     let pa = 0, ra = 0, pb = 0, rb = 0;
@@ -7572,8 +7862,11 @@ const Demo = {
     if (P) look.lerp(P.p, 0.5);
     if (st >= 10) { const fk = Sky.free.find(f => f.origOwner === B); if (fk) look = _v6.copy(fk.pos).lerp(a.pos, 0.25); }
     look.y = Math.max(look.y, mid.y + 4);
-    const back = _v4.copy(Wind.dir).multiplyScalar(-8.5), side = Math.sin(performance.now() * 0.00012) * 3;
-    const want = new THREE.Vector3(mid.x + back.x - Wind.dir.z * side, mid.y + 3.2, mid.z + back.z + Wind.dir.x * side);
+    // side view: flyers on one side, the fight on the other, strings running across the screen
+    const center = _v4.addVectors(mid, look).multiplyScalar(0.5); look = center;
+    const sideSign = this.sideSign || (this.sideSign = 1), px = -Wind.dir.z * sideSign, pz = Wind.dir.x * sideSign;
+    const dist = 16 + mid.distanceTo(_v6.copy(a.pos)) * 0.55;
+    const want = new THREE.Vector3(center.x + px * dist - Wind.dir.x * 3, Math.max(center.y - 2, mid.y + 5), center.z + pz * dist - Wind.dir.z * 3);
     if (!this.camPos) { this.camPos = want.clone(); this.camLook.copy(look); }
     this.camPos.lerp(want, Math.min(1, dt * 1.5)); this.camLook.lerp(look, Math.min(1, dt * 2.5));
     camera.position.copy(this.camPos); camera.lookAt(this.camLook);
@@ -7589,7 +7882,7 @@ const Demo = {
       Sky.unregister(k); k.remove(); scene.remove(o.p.group);
     }
     for (const f of Sky.free.slice()) if (f.origOwner && f.origOwner.isDemo) { f.remove(); Sky.free.splice(Sky.free.indexOf(f), 1); }
-    this.A = this.B = null; this.dived = false; this.jt = null;
+    this.A = this.B = null; this.dived = false; this.jt = null; this.sideSign = null;
     Wind.base = this.prev.base; if (Player.model) Player.model.group.visible = this.prev.playerVis;
     if (this.prev.state === 'menu') { Game.state = 'menu'; UI.show('menu', true); }
     else { Game.state = 'paused'; UI.show('hud', true); UI.show('pause', true); }
@@ -7613,7 +7906,8 @@ const Tutor = {
         + card('🌬️', 'Launching', ul([`Stand on a roof facing <b>downwind</b> (the wind arrow points away from you) and press ${K('launch')}. Pappu, your little helper, gives you a <b>kanni</b> launch when he is near.`, 'No wind = no flying. Wind is strongest in the afternoon and weakest at dawn and sunset.']))
         + card('🖱️', 'Controlling the kite', ul(['Hold <b>left mouse</b> to pull (khainch): the kite climbs and speeds up.', 'Hold <b>right mouse</b> to release (dheel): string goes out, the kite drifts away and dips.', 'Point the camera where you want the kite to go. Low tension and slack string make it spin and fall; trees, wires and roofs can snag it.', `Press ${K('launch')} again to reel the kite in.`]))
         + card('🪢', 'Kanna (bridle)', '<p>In the Inventory you can move the kanna (tie point). Lower = steadier and slower, higher = sharper and twitchier. Gusty days like a lower kanna.</p>'),
-      fight: card('🎬', 'Watch it first', `<p>A narrated demo of a real pecha — Ustad Jee against Ali — with every technique shown in slow steps.</p><button class="btn gold" data-tut="demo">▶ Watch the kite-fight demo</button>`)
+      fight: card('🎯', 'Practice in slow motion', `<p><b>Play it yourself.</b> You fly your own kite against Shagird Ali on your roof, in slow motion, one technique at a time. Your string can't break here — take your time.</p><button class="btn gold" data-tut="practice">🐢 Start slow-motion practice</button>`)
+        + card('🎬', 'Watch it first', `<p>A narrated demo of a real pecha — Ustad Jee against Ali — shown in slow motion from the side.</p><button class="btn" data-tut="demo">▶ Watch the kite-fight demo</button>`)
         + card('🧶', 'Levels by dor colour', `<p>Rivals have no labels — read their <b>string colour</b>:</p><div class="dorLegend">${DOR_LEVELS.map(d => `<div>${dorChip(DOR_LEVELS.indexOf(d))} <b>${d.name}</b> (${d.en}) — ${d.lvl}</div>`).join('')}</div><p class="dim">Start with white and yellow. Red and black need a big kite and sharp manjha.</p>`)
         + card('⚔️', 'How a pecha works', ul(['When two strings cross they hook and saw each other. Each string has a wear bar; the first to reach 100% snaps — <b>Bo kata!</b>', 'Damage depends on manjha sharpness, kite power, how hard the strings press (tension) and how fast they slide.', 'A <b>still string</b> gets cut in one spot — keep yours moving.']))
         + card('🥋', 'Techniques', ul(['<b>Khainch</b> (left mouse) — pull. Strongest when your kite is <b>on top</b>.', '<b>Dheel</b> (right mouse) — release. Strongest when you are <b>below</b>.', '<b>Jhatka</b> — tap left mouse when the swinging needle is in the green zone: PERFECT = big burst. Chai widens the zone.', '<b>Lapait</b> — switch pull ⇄ dheel in rhythm to build a combo up to x1.5.', `<b>Ghotta</b> — press ${K('dive')} for a sudden dive that sweeps hard across their string.`, '<b>Dum</b> — your stamina. Pulling tires your hands; rest with a little dheel.', 'Escape: give lots of dheel and steer sideways to unhook.'])),
@@ -7627,7 +7921,8 @@ const Tutor = {
         + card('👴', 'Dada Ji', '<p>Generous with jeb kharch — if you listen to his stories or press his legs.</p>')
         + card('🧑‍🤝‍🧑', 'Friends & neighbours', ul(['Friends shout "Oye! Idhar aa, muqabla karte hain!" and lend you their charkhi for a friendly duel.', `Press ${K('interact')} on people to hear them talk — men, women, kids and elders all have their own voices.`, 'People react to cuts: cheering, pointing, and kids racing for falling kites.']))
         + card('🚨', 'Police & load-shedding', ul(['Basant is banned in some places: a police patrol comes <b>once a day</b>. Get your kite down and hide the charkhi!', 'Load-shedding cuts the power now and then — music stops and the generators start.']))
-        + card('📼', 'Music & village life', ul(['Cassette players on the roofs play built-in Basant songs and your own MP3s (Settings › Rooftop music). Save the game with your songs to share it.', 'The Pind has fields, buffaloes, tube wells, the dhaba and the mosque; villagers follow daily routines.'])),
+        + card('☕', 'Chai & cigarettes', ul(['Buy doodh patti at Chacha Rafiq\'s rooftop chai stall and sip it slowly — afterwards your hands are steadier in a pecha (wider jhatka zone).', `The General Store sells Gold Leaf and Capstan. Press ${K('smoke')} to light one (hands must be free — put the charkhi down), and again to throw it away. It does nothing for your game, and Ammi or Dada Ji will not be happy if they see you.`]))
+      + card('📼', 'Music & village life', ul(['Cassette players on the roofs play built-in Basant songs and your own MP3s (Settings › Rooftop music). Save the game with your songs to share it.', 'The Pind has fields, buffaloes, tube wells, the dhaba and the mosque; villagers follow daily routines.'])),
       modes: card('⚔️', 'Matches & challenges', `<p>Press ${K('matches')} for one-on-one duels against named rivals and timed challenges (cut a number of kites, survive a fight and more) for coins.</p>`)
         + card('🌼', 'Basant Mela', '<p>The festival night: the whole city on the roofs, more kites, 1.5x rewards.</p>')
         + card('📖', 'Story mode (Pind)', '<p>Two stories: <b>Chhat Wali Mohabbat</b> (romance — notes, Faisal\'s watch, Guddi\'s blackmail, and three endings) and <b>Pind Da Shera</b> (become the village champion with Dada\'s old manjha). Progress saves at every chapter.</p>')
@@ -7642,8 +7937,132 @@ const Tutor = {
     body.querySelectorAll('[data-tut]').forEach(el => el.onclick = () => {
       SFX.click();
       if (el.dataset.tut === 'demo') Demo.start();
+      else if (el.dataset.tut === 'practice') Practice.start();
       else if (el.dataset.tut === 'lessons') { SAVE.tutorial = 0; SETTINGS.lessons = true; writeSave(); writeSettings(); UI.notify("Ustad's lessons restarted — they start when you play."); }
     });
+  }
+};
+
+// ---------- playable slow-motion pecha practice (Tutorials › Kite fighting) ----------
+const PRACTICE_STEPS = [
+  { title: 'Get your kite up', text: () => `Hold <b>right mouse</b> to let string out until about <b>20 m</b> (see "String" bottom-left). Tap <b>left mouse</b> now and then so it keeps climbing.`, done: (P, pk) => pk.state === 'flying' && pk.L >= 18 },
+  { title: 'Meet Shagird Ali', text: () => `Ali flies ${dorChip(0)} <b>white dor</b> — a beginner. He is bringing his kite to yours. Keep your kite steady and let the strings cross.`, done: P => !!P.pecha() },
+  { title: 'Keep your string moving', text: () => 'PECHA! The strings are sawing. Hold <b>left mouse</b> (khainch) — a moving string spreads the wear. Watch both wear bars at the bottom.', done: P => P.cnt.pull >= 1.6 },
+  { title: 'Use your position', text: P => { const pc = P.pecha(), top = pc && (pc.a === Game.playerKite ? pc.topA > 0 : pc.topA < 0); return `You are <b>${top ? 'ON TOP ⬆' : 'BELOW ⬇'}</b> right now. ${top ? 'From above, <b>pull</b> (left mouse).' : 'From below, give <b>dheel</b> (right mouse).'} The strong position adds +30% cutting power.`; }, done: P => P.cnt.strong >= 2 },
+  { title: 'Jhatka!', text: () => 'Tap <b>left mouse</b> when the swinging needle is inside the <b>green zone</b>. Get <b>2 PERFECT</b> jhatkas. (Slow motion makes it easier.)', done: P => P.cnt.perfect >= 2 },
+  { title: 'Lapait combo', text: () => 'Switch in a steady rhythm: <b>pull … dheel … pull … dheel</b> — hold each for about a second in slow motion (half a second at normal speed). Build the combo to <b>x1.2</b>.', done: (P, pk) => pk.combo >= 1.19 },
+  { title: 'Ghotta dive', text: () => `Press <b>${keyLabel(SETTINGS.bindings.dive)}</b> to make your kite dive — the fast sweep saws hard across his string.`, done: P => P.cnt.dive > 0 },
+  { title: 'Bo kata — finish it!', text: () => 'Put it all together: strong position, moving string, jhatkas, lapait. <b>Cut his string!</b>', done: P => P.T.kite.state === 'lost' },
+  { title: 'Catch the kite!', text: () => `His kite is falling. Reel in (<b>${keyLabel(SETTINGS.bindings.launch)}</b>), run to it and press <b>${keyLabel(SETTINGS.bindings.interact)}</b> to keep it.`, done: P => P.caught || P.t > 60 }
+];
+
+const Practice = {
+  active: false, speed: 0.45, slow: true,
+  start() {
+    if (this.active) return;
+    if (Net.role) { UI.notify('Practice is not available inside an online room.', 'warn'); return; }
+    if (Story.key) Story.stop(true);
+    UI.closePanel();
+    const go = () => setTimeout(() => this.setup(), 300);
+    if (Game.state === 'menu') { Game.startPlay(false); go(); }
+    else { if (Game.state === 'paused') Game.resume(); go(); }
+  },
+  setup() {
+    if (Game.state !== 'playing' || !World.homeHouse) return;
+    Habit.stop('quiet');
+    const h = World.homeHouse, s = Gear.station, W = Wind.dir.clone(), perp = new THREE.Vector3(-W.z, 0, W.x);
+    Wind.base = Math.max(Wind.base, 4.5);
+    if (Player.pos.y < h.H - 0.5 || Math.hypot(Player.pos.x - s.x, Player.pos.z - s.z) > 6) Player.spawn(s.x - 1.2, h.H, s.z + 0.8, 0);
+    Player.yaw = Math.atan2(W.x, W.z) + Math.PI;
+    const pk = Game.playerKite;
+    if (pk.state !== 'flying') {
+      Gear.pickUp();
+      if (!Gear.tied) { SAVE.stash.kites.medium = (SAVE.stash.kites.medium || 0) + 1; writeSave(); UI.notify('Ustad Jee lends you a medium kite for practice.'); Gear.tie(); }
+      Game.toggleLaunch();
+    }
+    // trainer on your roof
+    const sx = h.cx + perp.x * 3.4 - W.x, sz = h.cz + perp.z * 3.4 - W.z, pos = new THREE.Vector3(sx, World.heightAt(sx, sz, h.H + 1.5, 0.2).h, sz);
+    const p = makePerson({ role: 'youth', shirt: 0x8bc34a, spool: true }); p.group.position.copy(pos); scene.add(p.group);
+    this.T = { name: 'Shagird Ali', p, pos, skill: 0, dorColor: DOR_LEVELS[0].c, isDemo: true, hand: new THREE.Vector3(), aim: new THREE.Vector3(), want: 22 };
+    this.T.kite = new Kite(this.T, 'medium', 'basic', { color: 'green', color2: 'white', pattern: 'split', shape: 'patang', tail: 'none' });
+    this.T.kite.practice = true;
+    animPerson(p, 0.016, 0, 'fly', 0); p.handR.getWorldPosition(this.T.hand); this.T.kite.launch(this.T.hand, Wind); Sky.register(this.T.kite);
+    this.prevProtect = Game.festivalProtect; Game.festivalProtect = true;
+    this.active = true; this.slow = true; this.step = -1; this.t = 0; this.caught = false;
+    document.body.classList.add('practice'); $('practiceCard').style.display = 'block';
+    this.next();
+    UI.big('PECHA PRACTICE', 'Slow motion is ON — press Z to switch it off', 'gold');
+  },
+  next() {
+    this.step++; this.t = 0; this.cnt = { pull: 0, strong: 0, perfect: 0, dive: 0 }; this.p0 = null;
+    if (this.step >= PRACTICE_STEPS.length) { this.finish(); return; }
+    SFX.good(); this.render();
+  },
+  pecha() { const k = this.T && this.T.kite; return k && k.pecha && (k.pecha.a === Game.playerKite || k.pecha.b === Game.playerKite) ? k.pecha : null; },
+  ensurePecha() {
+    if (this.pecha()) return;
+    const a = Game.playerKite, b = this.T.kite; if (a.state !== 'flying' || b.state !== 'flying') return;
+    for (const P of Combat.pechas.slice()) if (P.a === a || P.b === a || P.a === b || P.b === b) Combat.end(P, false);
+    Combat.start(a, b, Kite.ropeCross(a, b) || { ia: 13, ib: 13, s: 0.7, t: 0.7, d: 0 });
+  },
+  render() {
+    const S = PRACTICE_STEPS[this.step]; if (!S) return;
+    const pk = Game.playerKite, P = this.pecha(), T = this.T.kite;
+    const fell = this.step >= 1 && this.step <= 7 && pk.state !== 'flying' ? `<p class="pWarn">Your kite is down — press <b>${keyLabel(SETTINGS.bindings.launch)}</b> to launch it again.</p>` : '';
+    const html = `<div class="pStep">Pecha practice · ${this.step + 1}/${PRACTICE_STEPS.length}</div><div class="pTitle">${S.title}</div><div class="pText">${S.text(this)}</div>${fell}
+      ${P ? `<div class="pBars"><div>You<div class="dmBar"><i style="width:${Math.min(100, pk.strain).toFixed(0)}%"></i></div></div><div>${dorChip(0)} Ali<div class="dmBar"><i style="width:${Math.min(100, T.strain).toFixed(0)}%"></i></div></div></div>` : ''}
+      <div class="pKeys">${PRACTICE_STEPS.map((x, i) => `<span class="${i < this.step ? 'ok' : i === this.step ? 'cur' : ''}">${i < this.step ? '✔' : i + 1}</span>`).join('')}</div>
+      <div class="dim pHint">🐢 Slow motion: <b>${this.slow ? 'ON' : 'OFF'}</b> (Z) · Esc › End practice</div>`;
+    const el = $('practiceCard'); if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  },
+  update(dt) { // dt is already slowed down
+    if (!this.active) return;
+    if (Input.pressed.has('KeyZ')) { this.slow = !this.slow; UI.notify(this.slow ? '🐢 Slow motion ON' : '▶ Normal speed'); }
+    this.t += dt;
+    const T = this.T, k = T.kite, pk = Game.playerKite, st = this.step;
+    // trainer's hands
+    T.p.handR.getWorldPosition(T.hand);
+    const wy = Math.atan2(Wind.dir.z, Wind.dir.x) - 0.3;
+    let yaw = wy, e = 0.62, pull = 0, rel = 0;
+    if (st >= 1 && st <= 7 && pk.state === 'flying' && !this.pecha()) { yaw = Math.atan2(pk.pos.z - T.hand.z, pk.pos.x - T.hand.x); e = 0.55; if (this.t > 6) this.ensurePecha(); }
+    if (st >= 2 && st <= 7 && pk.state === 'flying' && k.state === 'flying' && !this.pecha() && this.t > 1.5) this.ensurePecha();
+    T.aim.set(Math.cos(yaw) * Math.cos(e), Math.sin(e), Math.sin(yaw) * Math.cos(e));
+    if (k.L < T.want - 2) { if (Math.sin(k.t * 2.6) > 0.75) pull = 0.8; else rel = 1; } else pull = Math.sin(k.t * 3.5) > 0.35 ? 0.6 : 0;
+    const P = this.pecha();
+    if (P) { const ph = Math.floor(this.t / 1.1) % 2; pull = ph ? 0.5 : 0; rel = ph ? 0 : 0.5; if (k.L < 12) { pull = 0; rel = 0.8; } }
+    if (k.state === 'grounded' || k.state === 'hand') { if (st < 7) { k.launch(T.hand, Wind); k.L = 14; } }
+    const g = T.p.group; if (k.state === 'flying') g.rotation.y = Math.atan2(k.pos.x - g.position.x, k.pos.z - g.position.z);
+    T.p.look = k.state === 'flying' ? k.pos : null;
+    animPerson(T.p, dt, 0, k.state === 'flying' ? 'fly' : 'lose', pull - rel * 0.5);
+    if (k.state !== 'lost') k.update(dt, T.hand, T.aim, pull, rel);
+    // nobody gets hurt in practice: your string never breaks; his only breaks at the finale
+    pk.strain = Math.min(pk.strain, 45);
+    if (st < 7) k.strain = Math.min(k.strain, 78);
+    // progress counters
+    if (P) {
+      const mine = P.a === pk ? P.ta : P.tb;
+      if (pk.pull > 0.5 && (pk.flowSigned || 0) < -0.2) this.cnt.pull += dt;
+      if (mine && mine.bonus > 1) this.cnt.strong += dt;
+      if (this.p0 === null) this.p0 = P.perfects; this.cnt.perfect = P.perfects - this.p0;
+    }
+    if (pk.diveT > 0) this.cnt.dive++;
+    const S = PRACTICE_STEPS[st];
+    if (S && S.done(this, pk)) { this.next(); return; }
+    this.rT = (this.rT || 0) - dt; if (this.rT <= 0) { this.rT = 0.12; this.render(); }
+  },
+  onClaim(fk, who) { if (this.active && who === 'player' && fk.origOwner === this.T) this.caught = true; },
+  finish() {
+    const first = !SAVE.practiceDone; SAVE.practiceDone = true;
+    if (first) Game.addCoins(60);
+    UI.big('PRACTICE COMPLETE!', first ? 'Ustad Jee: "Shabash! Ab asli pecha lagao." +60 🪙' : 'Shabash! Try a real rival with white or yellow dor.', 'gold');
+    this.stop();
+  },
+  stop() {
+    if (!this.active) return;
+    this.active = false; document.body.classList.remove('practice'); $('practiceCard').style.display = 'none';
+    const T = this.T;
+    if (T) { const k = T.kite; for (const P of Combat.pechas.slice()) if (P.a === k || P.b === k) Combat.end(P, false); Sky.unregister(k); k.remove(); scene.remove(T.p.group); }
+    this.T = null; Game.festivalProtect = this.prevProtect || false;
   }
 };
 
@@ -7846,6 +8265,7 @@ const Game = {
   pause() {
     if (this.state !== 'playing') return;
     this.state = 'paused'; UI.show('pause', true); UI.show('clickToPlay', false); writeSave();
+    const ep = $('btnEndPractice'); if (ep) ep.style.display = Practice.active ? '' : 'none';
   },
   resume() {
     if (this.state !== 'paused') return;
@@ -7906,7 +8326,7 @@ const Game = {
     Perf.frame(t - this.last);
     const dt = Math.min(0.05, Math.max(0.001, (t - this.last) / 1000)); this.last = t;
     try {
-      if (this.state === 'playing' && !this.panel) this.update(dt);
+      if (this.state === 'playing' && !this.panel) this.update(Practice.active && Practice.slow ? dt * Practice.speed : dt);
       else if (this.state === 'menu') this.menuUpdate(dt);
       else if (this.state === 'demo') Demo.update(dt);
       else if (this.state === 'playing' || this.state === 'paused') { Player.updateCamera(0, this.playerKite.state !== 'hand', 0); }
@@ -7946,6 +8366,7 @@ const Game = {
     if (Input.hit('tie')) Gear.tie();
     if (Input.hit('drop')) { if (Gear.holding) Gear.drop(); else if (Gear.nearDropped()) Gear.pickDropped(); }
     if (Input.hit('jhabba')) Jhabba.swing();
+    Practice.update(dt); Habit.update(dt); if (Input.hit('smoke') && !Habit.cur) Habit.smoke();
     if (Input.hit('dive') && Gear.holding && this.playerKite.state === 'flying') { if (this.playerKite.dive()) { SFX.whoosh ? SFX.whoosh() : SFX.good(); if (!this.playerKite.pecha) UI.notify('Ghotta! Your kite dives — great for dropping onto a string below.'); } }
     if (Input.hit('interact')) this.doInteract();
     if (Input.hit('matches')) { UI.openPanel('matches'); return; }
@@ -8038,7 +8459,7 @@ const Game = {
       for (const f of Sky.free) {
         if (f.claimed || f.state === 'stuck' && f.pos.y - Player.pos.y > 2.6) continue;
         const d = Math.hypot(f.pos.x - Player.pos.x, f.pos.z - Player.pos.z), dy = f.pos.y - Player.pos.y;
-        if (d < 2.3 && dy > -1.2 && dy < 2.7 && d < bd) { bd = d; it = { type: 'kite', fk: f, label: `Collect ${KITES[f.kiteKey].sub} (+${Math.round(f.reward * this.mult())} 🪙)` }; }
+        if (d < (Net.role ? 1.5 : 2.3) && dy > -1.2 && dy < (Net.role ? 2.2 : 2.7) && d < bd) { bd = d; it = { type: 'kite', fk: f, label: `Collect ${KITES[f.kiteKey].sub} (+${Math.round(f.reward * this.mult())} 🪙)` }; }
       }
     }
     if (!it) {
@@ -8127,7 +8548,7 @@ const Game = {
   },
   onClaim(fk, who) {
     const K = KITES[fk.kiteKey];
-    Story.onClaim(fk, who); if (who === 'player') Net.onClaim(fk);
+    Story.onClaim(fk, who); Practice.onClaim(fk, who); if (who === 'player') Net.onClaim(fk);
     if (who === 'player') {
       const c = Math.round(fk.reward * this.mult());
       this.addCoins(c); this.addXP(fk.xp); SAVE.stats.caught++;
@@ -8226,7 +8647,7 @@ const Game = {
   notify(m, t) { UI.notify(m, t); }
 };
 
-window.__game = { Net, RemotePlayer, Demo, Tutor, Perf, SET: () => SETTINGS,  Story, Music, UI, Village, Family, Friends, Voice, makePerson, animPerson, Agent, scene: () => scene, Game, World, Player, Sky, Combat, SAVE: () => SAVE, Wind, Input, UI, R: () => renderer, C: () => camera, Graffiti, Music, SFX, Gear, Helper, Jhabba, Life, Env, ST: () => SETTINGS };
+window.__game = { Practice, Habit, Life, Net, RemotePlayer, Demo, Tutor, Perf, SET: () => SETTINGS,  Story, Music, UI, Village, Family, Friends, Voice, makePerson, animPerson, Agent, scene: () => scene, Game, World, Player, Sky, Combat, SAVE: () => SAVE, Wind, Input, UI, R: () => renderer, C: () => camera, Graffiti, Music, SFX, Gear, Helper, Jhabba, Life, Env, ST: () => SETTINGS };
 window.addEventListener('load', () => Game.boot());
 
 })();
